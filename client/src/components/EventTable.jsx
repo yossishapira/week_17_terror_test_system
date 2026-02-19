@@ -1,19 +1,77 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 
 export default function EventTable({ events }) {
-
-    const [filtered, setFilters] = useState([]);
+    const [filteredEvents, setFilteredEvents] = useState([]);
+    const [filters, setFilters] = useState({
+        text: "",
+        yearGreater: "",
+        yearLess: ""
+    });
     function changeForm(key, value) {
-        setFilters(prev => ({
-            ...prev,
-            [key]: value
-        }));
+        setFilters(function (prev) {
+            return {
+                ...prev,
+                [key]: value
+            };
+        });
+    }
+    function getRandom(arr) {
+        let list = [...arr];
+        list.sort(function () {
+            return Math.random() - 0.5;
+        });
+        return list.slice(0, 50);
+    }
+    useEffect( ()=> {
+        let listRandom = getRandom(events);
+        setFilteredEvents(listRandom);
+
+    }, [events]);
+    function search(evebt) {
+        evebt.preventDefault();
+        let result = events.filter(function (event) {
+            let textMatch = false;
+            if (filters.text === "") {
+                textMatch = true;
+            } else {
+                if (event.country_txt) {
+                    if (event.country_txt.includes(filters.text.toLowerCase())) {
+                        textMatch = true;
+                    }
+                }
+                if (event.city) {
+                    if (event.city.includes(filters.text.toLowerCase())) {
+                        textMatch = true;
+                    }
+                }
+            }
+            let greaterMatch = true;
+            if (filters.yearGreater !== "") {
+                if (event.iyear > Number(filters.yearGreater)) {
+                    greaterMatch = true;
+                } else {
+                    greaterMatch = false;
+                }
+            }
+            let lessMatch = true;
+            if (filters.yearLess !== "") {
+                if (event.iyear < Number(filters.yearLess)) {
+                    lessMatch = true;
+                } else {
+                    lessMatch = false;
+                }
+            }
+            if (textMatch && greaterMatch && lessMatch) {
+                return true;
+            } else {
+                return false;
+            }
+        });
+
+        setFilteredEvents(result);
     }
 
-    function search(e) {
-        e.preventDefault();
-    }
 
     return (
         <div className="space-y-4">
@@ -60,19 +118,19 @@ export default function EventTable({ events }) {
                         </tr>
                     </thead>
                     <tbody>
-                        {filtered.length === 0 ? (
+                        {filteredEvents.length === 0 ? (
                             <tr>
-                                <td colSpan={3} className="p-4 text-center text-neutral-500">No complaints found.</td>
+                                <td colSpan={6} className="p-4 text-center text-neutral-500">No complaints found.</td>
                             </tr>
                         ) : (
-                            filtered.map((c) => (
-                                <tr key={c.eventid} className="border-t border-neutral-100">
-                                    <td className="p-3">{c.eventid}</td>
-                                    <td className="p-3">{c.iyear}</td>
-                                    <td className="p-3">{c.country_txt}</td>
-                                    <td className="p-3">{c.city}</td>
-                                    <td className="p-3">{c.attacktype1_txt}</td>
-                                    <td className="p-3">{c.motive}</td>
+                        filteredEvents.map((event) => (
+                                <tr key={event.eventid} className="border-t border-neutral-100">
+                                    <td className="p-3">{event.eventid}</td>
+                                    <td className="p-3">{event.iyear}</td>
+                                    <td className="p-3">{event.country_txt}</td>
+                                    <td className="p-3">{event.city}</td>
+                                    <td className="p-3">{event.attacktype1_txt}</td>
+                                    <td className="p-3">{event.motive}</td>
                                 </tr>
                             ))
                         )}
@@ -82,7 +140,6 @@ export default function EventTable({ events }) {
         </div>
     )
 }
-
 
 
 
